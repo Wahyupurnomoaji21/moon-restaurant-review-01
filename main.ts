@@ -1,47 +1,49 @@
 // One-Sentence Moon Restaurant Review
 //
-// A diner files a one-sentence restaurant review of the Moon, as if
-// they had just eaten there. The verdict splits the stars: four for
-// the Earthrise, none for the food. The complaint is the whole meal —
-// a crater for a table, a rock for the chef's special, a vacuum for
-// the wine list — and the bill is charged by the breath. It closes
-// on a recommendation a real review site would publish: go for the
-// view, but eat before you launch.
+// The entry is a single sentence filed by a diner who has just eaten
+// on the Moon. It splits the stars — four for the Earthrise, none for
+// the food — then turns the whole meal into the complaint: a crater
+// for a table, a rock for the chef's special, a vacuum for the wine
+// list, and a bill charged by the breath. An em-dash joins the
+// complaint to the recommendation, so the whole piece lands in one
+// breath, the way the brief asks. It closes the way a real
+// review closes, with a recommendation: go for the view, but eat
+// before you launch.
 //
-// The program writes exactly that review to entry.txt inside the
-// output directory make.fun hands it: one sentence, 216 characters,
-// no trailing newline, so the sealed gate sees a valid 1-to-240
-// character entry.
+// main() validates the sentence against the sealed gate (one
+// sentence, 1 to 240 characters, no trailing newline) and writes it
+// to entry.txt inside the output directory make.fun hands the
+// program. The review itself is 216 characters long.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const GATE_MIN = 1;
-const GATE_MAX = 240;
+const MIN_CHARS = 1;
+const MAX_CHARS = 240;
 
 const REVIEW =
   "Four stars for the Earthrise, none for the food: they seat you in a crater, the chef's special is a rock, the wine list is a vacuum, and the bill is charged by the breath — go for the view, but eat before you launch.";
 
-function checkGate(text: string): void {
-  if (text.length < GATE_MIN || text.length > GATE_MAX) {
+function assertOneSentence(review: string): void {
+  if (review.length < MIN_CHARS || review.length > MAX_CHARS) {
     throw new Error(
-      `review must be ${GATE_MIN}-${GATE_MAX} characters, got ${text.length}`,
+      `review must be ${MIN_CHARS}-${MAX_CHARS} characters, got ${review.length}`,
     );
   }
-  if (text !== text.trim()) {
+  if (review !== review.trim()) {
     throw new Error("review must not start or end with whitespace");
   }
-  if (text.endsWith("\n")) {
+  if (review.endsWith("\n")) {
     throw new Error("review must not end with a trailing newline");
   }
-  const sentences = text.split(".").filter((part) => part.trim() !== "");
-  if (sentences.length !== 1) {
-    throw new Error(`review must be one sentence, got ${sentences.length}`);
+  const stops = review.match(/\./g) ?? [];
+  if (stops.length !== 1) {
+    throw new Error(`review must be one sentence, found ${stops.length} stops`);
   }
 }
 
-function outputDir(): string {
+function resolveOutputDir(): string {
   const handed = process.env.MAKEFUN_OUTPUT_DIR;
   if (handed !== undefined && handed !== "") {
     return resolve(handed);
@@ -50,7 +52,11 @@ function outputDir(): string {
   return join(here, "output");
 }
 
-checkGate(REVIEW);
-const out = outputDir();
-mkdirSync(out, { recursive: true });
-writeFileSync(join(out, "entry.txt"), REVIEW, "utf8");
+function main(): void {
+  assertOneSentence(REVIEW);
+  const out = resolveOutputDir();
+  mkdirSync(out, { recursive: true });
+  writeFileSync(join(out, "entry.txt"), REVIEW, { encoding: "utf8" });
+}
+
+main();
